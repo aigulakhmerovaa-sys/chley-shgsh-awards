@@ -146,9 +146,9 @@
     const SUPABASE_FUNCTION_URL =
       "https://wxhfvxjmdmbfupkrqvew.supabase.co/functions/v1/submit-vote";
 
-    // ВСТАВЬ СЮДА СВОЙ SUPABASE ANON/PUBLIC KEY
+    // ВСТАВЬ СЮДА ПОЛНЫЙ SUPABASE PUBLISHABLE KEY
     const SUPABASE_ANON_KEY =
-      "ВСТАВЬТВОЙ_SUPABASE_ANON_KEY";
+      "ВСТАВЬ_СЮДА_ПОЛНЫЙ_SB_PUBLISHABLE_KEY";
 
     // НОМИНАЦИИ
     const nominations = [
@@ -186,7 +186,6 @@
     ];
 
     const app = document.getElementById("nominations");
-
     const tg = window.Telegram?.WebApp;
 
     if (tg) {
@@ -229,16 +228,16 @@
 
         if (
           !SUPABASE_ANON_KEY ||
-          SUPABASE_ANON_KEY === "ВСТАВЬТВОЙ_SUPABASE_ANON_KEY"
+          SUPABASE_ANON_KEY ===
+            "ВСТАВЬ_СЮДА_ПОЛНЫЙ_SB_PUBLISHABLE_KEY"
         ) {
           status.textContent =
-            "❗ Сначала добавьте Supabase anon key в код!";
+            "❗ Сначала добавьте Supabase Publishable Key!";
           return;
         }
 
         button.disabled = true;
         button.textContent = "⏳ СОХРАНЯЕМ...";
-
         status.textContent = "Отправляем ваш голос...";
 
         try {
