@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#ffdf5d">
   <title>CHLEY SHGSH AWARDS 2026</title>
-
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <style>
@@ -101,7 +100,7 @@
     }
 
     button:disabled {
-      opacity: .6;
+      opacity: 0.6;
       cursor: wait;
     }
 
@@ -109,7 +108,6 @@
       font-size: 13px;
       font-weight: bold;
       margin: 12px 0 0;
-      overflow-wrap: anywhere;
     }
 
     footer {
@@ -130,6 +128,8 @@
 
     <div class="notice">
       🔥 ВЫБЕРИ ДОСТОЙНЕЙШЕГО В КАЖДОЙ НОМИНАЦИИ 🔥
+      <br><br>
+      Один голос в каждой номинации. Его можно изменить!
     </div>
 
     <main id="nominations"></main>
@@ -142,9 +142,15 @@
   </div>
 
   <script>
+    // НАСТРОЙКИ SUPABASE
     const SUPABASE_FUNCTION_URL =
       "https://wxhfvxjmdmbfupkrqvew.supabase.co/functions/v1/submit-vote";
 
+    // ВСТАВЬ СЮДА СВОЙ SUPABASE ANON/PUBLIC KEY
+    const SUPABASE_ANON_KEY =
+      "ВСТАВЬТВОЙ_SUPABASE_ANON_KEY";
+
+    // НОМИНАЦИИ
     const nominations = [
       "🇰🇿 Казах года",
       "🤡 Кринж года",
@@ -180,6 +186,7 @@
     ];
 
     const app = document.getElementById("nominations");
+
     const tg = window.Telegram?.WebApp;
 
     if (tg) {
@@ -205,7 +212,6 @@
 
       const status = document.createElement("p");
       status.className = "status";
-      status.setAttribute("aria-live", "polite");
 
       button.addEventListener("click", async () => {
         const value = input.value.trim();
@@ -217,56 +223,58 @@
 
         if (!tg || !tg.initData) {
           status.textContent =
-            "❗ Откройте приложение через Telegram!";
+            "❗ Откройте голосование через Telegram!";
+          return;
+        }
+
+        if (
+          !SUPABASE_ANON_KEY ||
+          SUPABASE_ANON_KEY === "ВСТАВЬТВОЙ_SUPABASE_ANON_KEY"
+        ) {
+          status.textContent =
+            "❗ Сначала добавьте Supabase anon key в код!";
           return;
         }
 
         button.disabled = true;
-        button.textContent = "⏳ ОТПРАВКА...";
-        status.textContent = "";
+        button.textContent = "⏳ СОХРАНЯЕМ...";
+
+        status.textContent = "Отправляем ваш голос...";
 
         try {
-          const response = await fetch(
-            SUPABASE_FUNCTION_URL,
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify({
-                initData: tg.initData,
-                nomination_id: index + 1,
-                candidate_username: value
-              })
-            }
-          );
+          const response = await fetch(SUPABASE_FUNCTION_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "apikey": SUPABASE_ANON_KEY
+            },
+            body: JSON.stringify({
+              initData: tg.initData,
+              nomination_id: String(index + 1),
+              candidate_username: value
+            })
+          });
 
           const result = await response.json();
 
-          if (!response.ok) {
+          if (!response.ok || !result.success) {
             throw new Error(
-              result.error ||
-              result.message ||
-              "Не удалось сохранить голос"
+              result.error || "Не удалось сохранить голос"
             );
           }
 
           status.textContent =
-            "✅ Голос успешно засчитан!";
+            `✅ Ваш голос за ${value} сохранён!`;
 
-          button.textContent = "✅ ПРОГОЛОСОВАНО";
-
-          if (tg.HapticFeedback) {
-            tg.HapticFeedback.notificationOccurred("success");
-          }
+          button.textContent = "✏️ ИЗМЕНИТЬ ГОЛОС";
 
         } catch (error) {
-          status.textContent = "❌ " + error.message;
-          button.textContent = "🗳️ ПРОГОЛОСОВАТЬ";
+          console.error("Vote error:", error);
 
-          if (tg.HapticFeedback) {
-            tg.HapticFeedback.notificationOccurred("error");
-          }
+          status.textContent =
+            "❌ Ошибка сохранения. Попробуйте ещё раз.";
+
+          button.textContent = "🔄 ПОВТОРИТЬ";
 
         } finally {
           button.disabled = false;
