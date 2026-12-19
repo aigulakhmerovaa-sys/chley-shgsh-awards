@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#ffdf5d">
   <title>CHLEY SHGSH AWARDS 2026</title>
+
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <style>
@@ -99,10 +100,16 @@
       transform: scale(.98);
     }
 
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
     .status {
       font-size: 13px;
       font-weight: bold;
       margin: 12px 0 0;
+      overflow-wrap: anywhere;
     }
 
     footer {
@@ -135,6 +142,9 @@
   </div>
 
   <script>
+    const SUPABASE_FUNCTION_URL =
+      "https://wxhfvxjmdmbfupkrqvew.supabase.co/functions/v1/submit-vote";
+
     const nominations = [
       "🇰🇿 Казах года",
       "🤡 Кринж года",
@@ -164,12 +174,18 @@
       "🔎 Доксер года",
       "📨 Спамер года",
       "🍔 Жирни года",
-      "⚡ Стройни года"
+      "⚡ Стройни года",
       "💅 Шлюха года",
       "👑 Сучка года"
-      ];
+    ];
 
     const app = document.getElementById("nominations");
+    const tg = window.Telegram?.WebApp;
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
 
     nominations.forEach((title, index) => {
       const card = document.createElement("section");
@@ -182,14 +198,16 @@
       input.type = "text";
       input.placeholder = "Введите ник или юзернейм";
       input.maxLength = 64;
+      input.autocomplete = "off";
 
       const button = document.createElement("button");
       button.textContent = "🗳️ ПРОГОЛОСОВАТЬ";
 
       const status = document.createElement("p");
       status.className = "status";
+      status.setAttribute("aria-live", "polite");
 
-      button.addEventListener("click", () => {
+      button.addEventListener("click", async () => {
         const value = input.value.trim();
 
         if (!value) {
@@ -197,8 +215,62 @@
           return;
         }
 
-        status.textContent =
-          `Вы выбрали: ${value}. Сохранение голосов подключим следующим этапом.`;
+        if (!tg || !tg.initData) {
+          status.textContent =
+            "❗ Откройте приложение через Telegram!";
+          return;
+        }
+
+        button.disabled = true;
+        button.textContent = "⏳ ОТПРАВКА...";
+        status.textContent = "";
+
+        try {
+          const response = await fetch(
+            SUPABASE_FUNCTION_URL,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                initData: tg.initData,
+                nomination_id: index + 1,
+                candidate_username: value
+              })
+            }
+          );
+
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(
+              result.error ||
+              result.message ||
+              "Не удалось сохранить голос"
+            );
+          }
+
+          status.textContent =
+            "✅ Голос успешно засчитан!";
+
+          button.textContent = "✅ ПРОГОЛОСОВАНО";
+
+          if (tg.HapticFeedback) {
+            tg.HapticFeedback.notificationOccurred("success");
+          }
+
+        } catch (error) {
+          status.textContent = "❌ " + error.message;
+          button.textContent = "🗳️ ПРОГОЛОСОВАТЬ";
+
+          if (tg.HapticFeedback) {
+            tg.HapticFeedback.notificationOccurred("error");
+          }
+
+        } finally {
+          button.disabled = false;
+        }
       });
 
       card.appendChild(heading);
@@ -208,13 +280,6 @@
 
       app.appendChild(card);
     });
-
-    const tg = window.Telegram?.WebApp;
-
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
   </script>
 </body>
 </html>
